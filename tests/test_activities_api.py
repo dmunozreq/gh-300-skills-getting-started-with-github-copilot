@@ -1,6 +1,18 @@
 from urllib.parse import quote
 
 
+def test_root_redirects_to_static_index(client):
+    # Arrange
+    expected_location = "/static/index.html"
+
+    # Act
+    response = client.get("/", follow_redirects=False)
+
+    # Assert
+    assert response.status_code == 307
+    assert response.headers["location"] == expected_location
+
+
 def test_get_activities_returns_available_activities(client):
     # Arrange
     expected_activity = "Chess Club"
@@ -65,6 +77,19 @@ def test_signup_rejects_unknown_activity(client):
     assert response.json() == {"detail": "Activity not found"}
 
 
+def test_signup_requires_email(client):
+    # Arrange
+    activity = "Art Club"
+    encoded_activity = quote(activity, safe="")
+
+    # Act
+    response = client.post(f"/activities/{encoded_activity}/signup")
+
+    # Assert
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["query", "email"]
+
+
 def test_unregister_removes_participant_from_activity(client):
     # Arrange
     activity = "Chess Club"
@@ -114,3 +139,16 @@ def test_unregister_rejects_unknown_activity(client):
     # Assert
     assert response.status_code == 404
     assert response.json() == {"detail": "Activity not found"}
+
+
+def test_unregister_requires_email(client):
+    # Arrange
+    activity = "Chess Club"
+    encoded_activity = quote(activity, safe="")
+
+    # Act
+    response = client.delete(f"/activities/{encoded_activity}/participants")
+
+    # Assert
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["query", "email"]
